@@ -1,0 +1,113 @@
+================================================================================
+HƯỚNG DẪN CÀI ĐẶT VÀ CHẠY ỨNG DỤNG BMS SIMULATOR (KHỐI PIN 4S)
+================================================================================
+
+1. DANH SÁCH TỆP MÃ NGUỒN CẦN CÓ
+--------------------------------------------------------------------------------
+Đảm bảo các tệp sau nằm CÙNG MỘT THƯ MỤC (không cần gửi kèm thư mục .venv và
+__pycache__ khi chia sẻ mã nguồn):
+  - main.py             : Tệp chạy chính của ứng dụng
+  - bms_ui.ui           : Tệp thiết kế giao diện Qt Designer
+  - styles.qss          : Tệp định dạng giao diện Dark Mode
+  - requirements.txt    : Danh sách thư viện Python cần cài đặt
+
+* Lưu ý: Không đổi tên hoặc tách rời 3 tệp main.py, bms_ui.ui và styles.qss
+  vì chương trình tự động nạp bms_ui.ui và styles.qss từ cùng thư mục chứa main.py.
+
+
+2. YÊU CẦU MÔI TRƯỜNG
+--------------------------------------------------------------------------------
+- Hệ điều hành: Windows 10/11 (hoặc macOS / Linux có môi trường đồ họa).
+- Python: phiên bản 3.10 trở lên (khuyến nghị Python 3.11 – 3.14).
+- Kiểm tra máy đã có Python chưa bằng cách mở Terminal / PowerShell và gõ:
+    python --version
+
+* Nếu chưa có Python: tải tại https://www.python.org/downloads/
+  Khi cài trên Windows, NHỚ TÍCH Ô "Add python.exe to PATH" trước khi nhấn Install.
+
+
+3. CÁC BƯỚC CÀI ĐẶT VÀ CHẠY CHƯƠNG TRÌNH
+--------------------------------------------------------------------------------
+
+--- A. TRÊN WINDOWS (PowerShell hoặc Command Prompt) ---
+
+Bước 1: Mở Terminal tại thư mục chứa mã nguồn
+  - Mở thư mục chứa mã nguồn bằng File Explorer.
+  - Nhấp chuột vào thanh địa chỉ phía trên, gõ "powershell" (hoặc "cmd") rồi nhấn Enter.
+
+Bước 2: Tạo môi trường ảo .venv (chỉ làm 1 lần đầu tiên)
+    python -m venv .venv
+
+Bước 3: Cài đặt thư viện cần thiết (PyQt6 và pyqtgraph)
+  Cách 1 (dùng file requirements.txt - khuyến nghị):
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+  Cách 2 (cài trực tiếp bằng tên gói):
+    .\.venv\Scripts\python.exe -m pip install PyQt6 pyqtgraph
+
+Bước 4: Chạy chương trình
+    .\.venv\Scripts\python.exe main.py
+
+* Từ lần chạy thứ 2 trở đi, chỉ cần mở PowerShell/CMD tại thư mục mã nguồn và
+  chạy lại lệnh ở Bước 4:
+    .\.venv\Scripts\python.exe main.py
+
+
+--- B. TRÊN MACOS / LINUX (Terminal) ---
+
+Bước 1: Mở Terminal và di chuyển vào thư mục mã nguồn:
+    cd /duong/dan/den/thu/muc/ma/nguon
+
+Bước 2: Tạo môi trường ảo .venv:
+    python3 -m venv .venv
+
+Bước 3: Cài đặt thư viện:
+    ./.venv/bin/python -m pip install -r requirements.txt
+
+Bước 4: Chạy chương trình:
+    ./.venv/bin/python main.py
+
+
+4. HƯỚNG DẪN SỬ DỤNG NHANH KHI ỨNG DỤNG ĐÃ MỞ
+--------------------------------------------------------------------------------
+- Bảng bên trái ("Bảng Giả lập Tham số"):
+  + Chọn chế độ: Nghỉ (Idle), Đang xả (Discharging), Đang sạc (Charging).
+  + Kéo thanh trượt Dòng điện (0–60 A) và Nhiệt độ (0–90 °C) để thay đổi thông số.
+  + Dùng 4 nút kịch bản kiểm thử nhanh: Bình thường, Ngắn mạch 55A, Quá nhiệt 75°C,
+    Quá áp sạc 4.45V.
+  + Nhấn "Giả lập lệch áp Cell" để tạo lệch ±0.15 V ở 1 cell, sau đó tích chọn
+    "Bật cân bằng Cell (Balancing)" để xem hệ thống tự cân bằng 4 cell và ghi log.
+
+- Bảng bên phải (3 Tab):
+  + Tab 1 - Giám sát & Điều khiển: xem thanh SoC (tự đổi màu xanh/vàng/đỏ),
+    tổng điện áp khối 4S (12.0V – 16.8V), công suất thực, 4 thanh điện áp Cell 1–4,
+    trạng thái Rơ-le bảo vệ, nút "Reset Rơ-le Bảo vệ" và bảng Lịch sử sự kiện.
+  + Tab 2 - Cài đặt Ngưỡng bảo vệ: tùy chỉnh ngưỡng quá dòng, quá nhiệt, quá áp
+    và thấp áp từng cell (áp dụng tức thì).
+  + Tab 3 - Biểu đồ Thời gian thực: theo dõi đồ thị Điện áp 4S, Dòng điện và
+    Nhiệt độ trượt trong 60 giây gần nhất; nhấn "Xóa biểu đồ" để vẽ lại từ đầu.
+
+- Nguyên tắc Reset Rơ-le (Latch Protection):
+  Khi có lỗi, rơ-le sẽ tự ngắt và giữ nguyên trạng thái NGẮT (công suất = 0 W).
+  Để đóng lại rơ-le, cần đưa toàn bộ thông số về vùng an toàn (hoặc bấm nút
+  "Bình thường") rồi mới bấm "Reset Rơ-le Bảo vệ".
+
+
+5. XỬ LÝ MỘT SỐ LỖI THƯỜNG GẶP
+--------------------------------------------------------------------------------
+1) Lỗi "'python' is not recognized..." trên Windows:
+   - Thử thay lệnh `python` bằng `py` (ví dụ: `py -m venv .venv`), hoặc cài lại
+     Python và nhớ tích chọn "Add python.exe to PATH".
+
+2) Lỗi "running scripts is disabled on this system" khi kích hoạt .venv trong PowerShell:
+   - Không cần chạy Activate.ps1; hãy dùng trực tiếp lệnh:
+       .\.venv\Scripts\python.exe main.py
+     như hướng dẫn ở Mục 3A.
+
+3) Lỗi "ModuleNotFoundError: No module named 'PyQt6'" hoặc "'pyqtgraph'":
+   - Chưa cài thư viện vào đúng môi trường .venv hoặc chạy nhầm Python ngoài.
+   - Chạy lại Bước 3 và Bước 4 bằng đúng `.\.venv\Scripts\python.exe`.
+
+4) Lỗi không tìm thấy bms_ui.ui hoặc giao diện không có Dark Mode:
+   - Kiểm tra xem bms_ui.ui và styles.qss có nằm cùng thư mục với main.py không.
+================================================================================

@@ -1,0 +1,689 @@
+/* =========================================================
+   BMS Simulator - Modern Dark Mode Stylesheet
+   ========================================================= */
+
+QMainWindow, QWidget {
+    background-color: #0F172A;
+    color: #F1F5F9;
+    font-family: "Segoe UI", "Roboto", sans-serif;
+    font-size: 13px;
+}
+
+QStatusBar {
+    background-color: #0B1120;
+    color: #94A3B8;
+    border-top: 1px solid #1E293B;
+    padding: 4px 10px;
+}
+
+/* GroupBox */
+QGroupBox {
+    background-color: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    margin-top: 12px;
+    padding-top: 10px;
+    font-weight: 600;
+    color: #E2E8F0;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 14px;
+    padding: 0 8px;
+    color: #38BDF8;
+    background-color: #0F172A;
+    border-radius: 4px;
+}
+
+QGroupBox#gb_scenarios,
+QGroupBox#gb_balancing {
+    background-color: #162033;
+    border: 1px solid #334155;
+}
+
+QGroupBox#gb_scenarios::title,
+QGroupBox#gb_balancing::title {
+    background-color: #1E293B;
+    color: #F8FAFC;
+}
+
+/* Inner Frames / Cards */
+QFrame#frame_current_ctrl,
+QFrame#frame_temp_ctrl,
+QFrame#frame_voltage_card,
+QFrame#frame_power_card,
+QFrame#frame_cell_1,
+QFrame#frame_cell_2,
+QFrame#frame_cell_3,
+QFrame#frame_cell_4 {
+    background-color: #162033;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 6px;
+}
+
+QLabel {
+    background-color: transparent;
+    color: #E2E8F0;
+}
+
+QLabel#lbl_author {
+    font-size: 14px;
+    font-weight: 700;
+    color: #38BDF8;
+    background-color: #162033;
+    border: 1px solid #334155;
+    border-left: 4px solid #38BDF8;
+    border-radius: 6px;
+    padding: 4px 12px;
+}
+
+QLabel#lbl_mode_title,
+QLabel#lbl_current_title,
+QLabel#lbl_temp_title {
+    font-weight: 600;
+    color: #CBD5E1;
+}
+
+QLabel#lbl_current_val,
+QLabel#lbl_temp_val {
+    font-size: 15px;
+    font-weight: 700;
+    color: #38BDF8;
+    padding: 2px 10px;
+    background-color: #0F172A;
+    border: 1px solid #334155;
+    border-radius: 6px;
+}
+
+QLabel#lbl_current_min,
+QLabel#lbl_current_max,
+QLabel#lbl_temp_min,
+QLabel#lbl_temp_max {
+    color: #64748B;
+    font-size: 11px;
+}
+
+QLabel#lbl_voltage_caption,
+QLabel#lbl_power_caption {
+    color: #94A3B8;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+}
+
+QLabel#lbl_voltage {
+    font-size: 28px;
+    font-weight: 700;
+    color: #38BDF8;
+    padding: 4px 0;
+}
+
+QLabel#lbl_power {
+    font-size: 24px;
+    font-weight: 700;
+    color: #A78BFA;
+    padding: 4px 0;
+}
+
+QLabel#lbl_settings_note {
+    background-color: #162033;
+    border: 1px solid #334155;
+    border-left: 4px solid #38BDF8;
+    border-radius: 6px;
+    padding: 12px;
+    color: #CBD5E1;
+}
+
+/* Relay Status Banner */
+QLabel#lbl_relay_status {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    border-radius: 8px;
+    padding: 10px 14px;
+    background-color: #064E3B;
+    color: #6EE7B7;
+    border: 2px solid #10B981;
+}
+
+QLabel#lbl_relay_status[state="normal"] {
+    background-color: #064E3B;
+    color: #6EE7B7;
+    border: 2px solid #10B981;
+}
+
+QLabel#lbl_relay_status[state="tripped"] {
+    background-color: #7F1D1D;
+    color: #FCA5A5;
+    border: 2px solid #EF4444;
+}
+
+QLabel#lbl_fault_reason {
+    font-size: 13px;
+    font-weight: 500;
+    color: #CBD5E1;
+    padding: 4px 8px;
+}
+
+QLabel#lbl_fault_reason[state="fault"] {
+    color: #FCA5A5;
+    font-weight: 600;
+}
+
+QLabel#lbl_fault_reason[state="ready"] {
+    color: #FDE047;
+    font-weight: 600;
+}
+
+/* ComboBox & DoubleSpinBox */
+QComboBox, QDoubleSpinBox {
+    background-color: #0F172A;
+    color: #F8FAFC;
+    border: 1px solid #475569;
+    border-radius: 7px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+QComboBox:hover, QDoubleSpinBox:hover {
+    border-color: #38BDF8;
+}
+
+QComboBox:focus, QDoubleSpinBox:focus {
+    border: 2px solid #38BDF8;
+}
+
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 28px;
+    border-left: 1px solid #334155;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #1E293B;
+    color: #F1F5F9;
+    border: 1px solid #475569;
+    selection-background-color: #2563EB;
+    selection-color: #FFFFFF;
+    outline: 0;
+}
+
+/* Sliders */
+QSlider::groove:horizontal {
+    height: 8px;
+    background-color: #0F172A;
+    border: 1px solid #334155;
+    border-radius: 4px;
+}
+
+QSlider::sub-page:horizontal {
+    background-color: #38BDF8;
+    border-radius: 4px;
+}
+
+QSlider::handle:horizontal {
+    background-color: #F8FAFC;
+    border: 2px solid #38BDF8;
+    width: 18px;
+    height: 18px;
+    margin: -6px 0;
+    border-radius: 9px;
+}
+
+QSlider::handle:horizontal:hover {
+    background-color: #38BDF8;
+    border-color: #E0F2FE;
+}
+
+/* Buttons */
+QPushButton {
+    background-color: #334155;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+QPushButton:hover {
+    background-color: #475569;
+}
+
+QPushButton:pressed {
+    background-color: #1E293B;
+}
+
+QPushButton#btn_normal {
+    background-color: #059669;
+    color: #FFFFFF;
+}
+
+QPushButton#btn_normal:hover {
+    background-color: #10B981;
+}
+
+QPushButton#btn_normal:pressed {
+    background-color: #047857;
+}
+
+QPushButton#btn_fault_short {
+    background-color: #DC2626;
+    color: #FFFFFF;
+}
+
+QPushButton#btn_fault_short:hover {
+    background-color: #EF4444;
+}
+
+QPushButton#btn_fault_short:pressed {
+    background-color: #B91C1C;
+}
+
+QPushButton#btn_fault_overtemp {
+    background-color: #D97706;
+    color: #FFFFFF;
+}
+
+QPushButton#btn_fault_overtemp:hover {
+    background-color: #F59E0B;
+}
+
+QPushButton#btn_fault_overtemp:pressed {
+    background-color: #B45309;
+}
+
+QPushButton#btn_fault_overvolt {
+    background-color: #7C3AED;
+    color: #FFFFFF;
+}
+
+QPushButton#btn_fault_overvolt:hover {
+    background-color: #8B5CF6;
+}
+
+QPushButton#btn_fault_overvolt:pressed {
+    background-color: #6D28D9;
+}
+
+QPushButton#btn_reset_relay {
+    background-color: #2563EB;
+    color: #FFFFFF;
+    font-size: 14px;
+    padding: 8px 20px;
+}
+
+QPushButton#btn_reset_relay:hover {
+    background-color: #3B82F6;
+}
+
+QPushButton#btn_reset_relay:pressed {
+    background-color: #1D4ED8;
+}
+
+QPushButton#btn_clear_charts {
+    background-color: #334155;
+    color: #F8FAFC;
+    border: 1px solid #64748B;
+    padding: 6px 16px;
+}
+
+QPushButton#btn_clear_charts:hover {
+    background-color: #DC2626;
+    border-color: #EF4444;
+}
+
+QPushButton#btn_clear_charts:pressed {
+    background-color: #B91C1C;
+    border-color: #DC2626;
+}
+
+QLabel#lbl_charts_info {
+    color: #94A3B8;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* 4S Cell Balancing & Cell Status Cards */
+QPushButton#btn_imbalance {
+    background-color: #0284C7;
+    color: #FFFFFF;
+}
+
+QPushButton#btn_imbalance:hover {
+    background-color: #0EA5E9;
+}
+
+QPushButton#btn_imbalance:pressed {
+    background-color: #0369A1;
+}
+
+QCheckBox {
+    spacing: 8px;
+    color: #E2E8F0;
+    font-weight: 600;
+    padding: 4px 2px;
+}
+
+QCheckBox::indicator {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 2px solid #475569;
+    background-color: #0F172A;
+}
+
+QCheckBox::indicator:hover {
+    border-color: #38BDF8;
+}
+
+QCheckBox::indicator:checked {
+    background-color: #10B981;
+    border-color: #10B981;
+}
+
+QLabel#lbl_balance_status {
+    color: #94A3B8;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+QLabel#lbl_balance_status[state="balancing"] {
+    color: #38BDF8;
+    font-weight: 700;
+}
+
+QLabel#lbl_balance_status[state="imbalanced"] {
+    color: #FBBF24;
+    font-weight: 600;
+}
+
+QLabel#lbl_cell_1_title,
+QLabel#lbl_cell_2_title,
+QLabel#lbl_cell_3_title,
+QLabel#lbl_cell_4_title {
+    color: #94A3B8;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+QLabel#lbl_cell_1,
+QLabel#lbl_cell_2,
+QLabel#lbl_cell_3,
+QLabel#lbl_cell_4 {
+    color: #F1F5F9;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+QLabel#lbl_cell_1[state="fault"],
+QLabel#lbl_cell_2[state="fault"],
+QLabel#lbl_cell_3[state="fault"],
+QLabel#lbl_cell_4[state="fault"] {
+    color: #FCA5A5;
+}
+
+QLabel#lbl_cell_1[state="balancing"],
+QLabel#lbl_cell_2[state="balancing"],
+QLabel#lbl_cell_3[state="balancing"],
+QLabel#lbl_cell_4[state="balancing"] {
+    color: #38BDF8;
+}
+
+QProgressBar#pb_cell_1,
+QProgressBar#pb_cell_2,
+QProgressBar#pb_cell_3,
+QProgressBar#pb_cell_4 {
+    background-color: #0F172A;
+    border: 1px solid #334155;
+    border-radius: 5px;
+}
+
+QProgressBar#pb_cell_1::chunk,
+QProgressBar#pb_cell_2::chunk,
+QProgressBar#pb_cell_3::chunk,
+QProgressBar#pb_cell_4::chunk {
+    background-color: #10B981;
+    border-radius: 4px;
+}
+
+QProgressBar#pb_cell_1[state="balancing"]::chunk,
+QProgressBar#pb_cell_2[state="balancing"]::chunk,
+QProgressBar#pb_cell_3[state="balancing"]::chunk,
+QProgressBar#pb_cell_4[state="balancing"]::chunk {
+    background-color: #38BDF8;
+}
+
+QProgressBar#pb_cell_1[state="imbalanced"]::chunk,
+QProgressBar#pb_cell_2[state="imbalanced"]::chunk,
+QProgressBar#pb_cell_3[state="imbalanced"]::chunk,
+QProgressBar#pb_cell_4[state="imbalanced"]::chunk {
+    background-color: #F59E0B;
+}
+
+QProgressBar#pb_cell_1[state="fault"]::chunk,
+QProgressBar#pb_cell_2[state="fault"]::chunk,
+QProgressBar#pb_cell_3[state="fault"]::chunk,
+QProgressBar#pb_cell_4[state="fault"]::chunk {
+    background-color: #EF4444;
+}
+
+/* TabWidget */
+QTabWidget::pane {
+    background-color: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    top: -1px;
+}
+
+QTabBar::tab {
+    background-color: #162033;
+    color: #94A3B8;
+    border: 1px solid #334155;
+    border-bottom: none;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    padding: 9px 20px;
+    margin-right: 4px;
+    font-weight: 600;
+}
+
+QTabBar::tab:selected {
+    background-color: #1E293B;
+    color: #38BDF8;
+    border-bottom: 2px solid #38BDF8;
+}
+
+QTabBar::tab:hover:!selected {
+    background-color: #26334A;
+    color: #E2E8F0;
+}
+
+/* ProgressBar (SoC) */
+QProgressBar#pb_soc {
+    background-color: #0F172A;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #FFFFFF;
+}
+
+QProgressBar#pb_soc::chunk {
+    border-radius: 7px;
+    background-color: #10B981;
+}
+
+QProgressBar#pb_soc[level="high"]::chunk {
+    background-color: #10B981;
+}
+
+QProgressBar#pb_soc[level="medium"]::chunk {
+    background-color: #F59E0B;
+}
+
+QProgressBar#pb_soc[level="low"]::chunk {
+    background-color: #EF4444;
+}
+
+/* TableWidget */
+QTableWidget#table_log {
+    background-color: #0F172A;
+    alternate-background-color: #162033;
+    color: #E2E8F0;
+    gridline-color: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    selection-background-color: #1D4ED8;
+    selection-color: #FFFFFF;
+}
+
+QTableWidget#table_log::item {
+    padding: 6px 8px;
+}
+
+QHeaderView::section {
+    background-color: #1E293B;
+    color: #38BDF8;
+    padding: 8px 10px;
+    border: none;
+    border-right: 1px solid #334155;
+    border-bottom: 2px solid #334155;
+    font-weight: 700;
+}
+
+QTableCornerButton::section {
+    background-color: #1E293B;
+    border: none;
+}
+
+/* Scrollbars */
+QScrollBar:vertical {
+    background-color: #0F172A;
+    width: 10px;
+    margin: 0;
+}
+
+QScrollBar::handle:vertical {
+    background-color: #334155;
+    min-height: 24px;
+    border-radius: 5px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background-color: #475569;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+
+/* =========================================================
+   Actuators (Quạt tản nhiệt, Bộ sưởi pin, Còi báo động)
+   ========================================================= */
+QLabel#lbl_fan_name,
+QLabel#lbl_heater_name,
+QLabel#lbl_buzzer_name {
+    color: #E2E8F0;
+    font-weight: 600;
+}
+
+QLabel#lbl_fan_status,
+QLabel#lbl_heater_status,
+QLabel#lbl_buzzer_status {
+    background-color: #1E293B;
+    color: #94A3B8;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 3px 10px;
+}
+
+QLabel#lbl_fan_status[state="on"] {
+    background-color: #0369A1;
+    color: #E0F2FE;
+    border: 1px solid #38BDF8;
+}
+
+QLabel#lbl_heater_status[state="on"] {
+    background-color: #C2410C;
+    color: #FFEDD5;
+    border: 1px solid #FB923C;
+}
+
+QLabel#lbl_buzzer_status[state="on"] {
+    background-color: #B91C1C;
+    color: #FEE2E2;
+    border: 1px solid #F87171;
+}
+
+QPushButton#btn_fan,
+QPushButton#btn_heater,
+QPushButton#btn_buzzer {
+    background-color: #334155;
+    color: #CBD5E1;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+QPushButton#btn_fan:hover,
+QPushButton#btn_heater:hover,
+QPushButton#btn_buzzer:hover {
+    background-color: #475569;
+    color: #FFFFFF;
+}
+
+QPushButton#btn_fan:checked {
+    background-color: #0284C7;
+    color: #FFFFFF;
+    border-color: #38BDF8;
+}
+
+QPushButton#btn_heater:checked {
+    background-color: #EA580C;
+    color: #FFFFFF;
+    border-color: #FB923C;
+}
+
+QPushButton#btn_buzzer:checked {
+    background-color: #DC2626;
+    color: #FFFFFF;
+    border-color: #F87171;
+}
+
+QPushButton#btn_fan:disabled,
+QPushButton#btn_heater:disabled,
+QPushButton#btn_buzzer:disabled {
+    background-color: #162033;
+    color: #64748B;
+    border: 1px solid #334155;
+}
+
+QPushButton#btn_fan:checked:disabled {
+    background-color: #0C4A6E;
+    color: #7DD3FC;
+    border: 1px solid #0284C7;
+}
+
+QPushButton#btn_heater:checked:disabled {
+    background-color: #7C2D12;
+    color: #FDBA74;
+    border: 1px solid #C2410C;
+}
+
+QPushButton#btn_buzzer:checked:disabled {
+    background-color: #7F1D1D;
+    color: #FCA5A5;
+    border: 1px solid #B91C1C;
+}

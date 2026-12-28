@@ -1,0 +1,265 @@
+================================================================================
+GIẢI THÍCH CÁCH HOẠT ĐỘNG CỦA CHƯƠNG TRÌNH BMS SIMULATOR (KHỐI PIN 4S)
+Tác giả: Đỗ Quang Đạt - 24119127
+================================================================================
+
+I. TỔNG QUAN KIẾN TRÚC 3 TỆP CỦA DỰ ÁN
+--------------------------------------------------------------------------------
+1. bms_ui.ui (XML chuẩn Qt Designer):
+   - Định nghĩa toàn bộ bố cục cửa sổ (QMainWindow >= 1000x650) hoàn toàn bằng
+     Layout (QHBoxLayout, QVBoxLayout, QGridLayout, QFormLayout, QSpacerItem).
+   - Thanh tiêu đề góc trên cùng bên trái: hiển thị thông tin tác giả
+     "Đỗ Quang Đạt - 24119127" (lbl_author) bên trong headerLayout.
+   - Bên trái: Bảng giả lập tham số (chế độ, slider dòng/nhiệt, 4 nút kịch bản,
+     nút giả lập lệch áp và checkbox bật cân bằng cell).
+   - Bên phải: QTabWidget gồm 3 tab:
+     + Tab 1: Giám sát & Điều khiển (SoC, Tổng áp 4S, Công suất, 4 Cell, Rơ-le,
+       nhóm Thiết bị Ngoại vi Actuators gồm Quạt/Sưởi/Còi, và bảng Log sự kiện).
+     + Tab 2: Cài đặt Ngưỡng bảo vệ (QDoubleSpinBox dòng, nhiệt, áp cell max/min).
+     + Tab 3: Biểu đồ Thời gian thực (vùng chứa 2 đồ thị pyqtgraph + nút Xóa biểu đồ).
+
+2. styles.qss (Qt Style Sheet - Dark Mode):
+   - Tạo giao diện nền tối (#0F172A / #1E293B), bo góc, nổi bật nhãn tác giả
+     lbl_author và phân màu rõ cho các nút kịch bản kiểm thử.
+   - Dùng thuộc tính động (Dynamic Property) như [state="normal"|"tripped"|"fault"|
+     "balancing"|"imbalanced"|"on"|"off"] và [level="high"|"medium"|"low"] để
+     đổi màu tức thì cho rơ-le, 4 cell, thanh SoC và 3 thiết bị ngoại vi
+     (Quạt bật xanh dương, Sưởi bật cam, Còi bật đỏ, Tắt màu xám).
+
+3. main.py (Logic điều khiển và mô phỏng):
+   - Nạp giao diện từ bms_ui.ui, áp dụng styles.qss, nhúng 2 đồ thị pyqtgraph và
+     chạy vòng lặp mô phỏng thời gian thực mỗi 500 ms bằng QTimer.
+
+
+II. GIẢI THÍCH CHI TIẾT THEO TỪNG KHỐI LỆNH TRONG main.py
+--------------------------------------------------------------------------------
+
+[KHỐI 1] Import thư viện & Khai báo hằng số cấu hình (dòng 1 - 30)
+- Import:
+  + random: chọn ngẫu nhiên 1 trong 4 cell và dấu ±0.15 V khi giả lập lệch áp.
+  + deque (collections): hàng đợi 2 đầu lưu dữ liệu trượt 60 giây cho biểu đồ.
+  + datetime: lấy giờ hệ thống (HH:MM:SS) khi ghi lịch sử sự kiện.
+  + Path (pathlib): xác định đường dẫn tuyệt đối tới bms_ui.ui và styles.qss.
+  + pyqtgraph (pg) và PyQt6 (QtCore, QtGui, QtWidgets, uic): dựng GUI và đồ thị.
+- Hằng số hệ thống & cân bằng 4S:
+  + MODE_IDLE, MODE_DISCHARGE, MODE_CHARGE: tên 3 chế độ hoạt động.
+  + CELL_COUNT = 4: số cell nối tiếp của khối 4S.
+  + CHART_WINDOW_SEC = 60.0: cửa sổ trượt 60 giây trên biểu đồ.
+  + SIM_INTERVAL_MS = 500: chu kỳ QTimer (500 ms = 0.5 giây/nhịp).
+  + IMBALANCE_DELTA_V = 0.15: mức lệch áp ±0.15 V khi nhấn giả lập lệch áp.
+  + BALANCE_STEP_V = 0.015: bước cân bằng mỗi nhịp (15 mV mỗi 0.5 giây).
+  + BALANCE_TOLERANCE_V = 0.002: sai số cho phép (2 mV) để coi là đã cân bằng.
+- Hằng số điều khiển tự động 3 thiết bị ngoại vi (Actuators):
+  + FAN_ON_TEMP_C = 45.0, FAN_OFF_TEMP_C = 40.0 (vùng trễ Quạt tản nhiệt).
+  + HEATER_ON_TEMP_C = 10.0, HEATER_OFF_TEMP_C = 15.0 (vùng trễ Bộ sưởi pin).
+  + BUZZER_LOW_SOC = 20.0 (ngưỡng SoC bật Còi báo động).
+
+
+[KHỐI 2] Khởi tạo cửa sổ chính __init__ (dòng 33 - 94)
+- uic.loadUi(str(UI_FILE), self): nạp trực tiếp toàn bộ widget từ bms_ui.ui vào
+  đối tượng cửa sổ chính (các widget truy cập theo objectName như self.pb_soc).
+- Khởi tạo biến trạng thái nội bộ:
+  + self.soc: phần trăm dung lượng pin hiện tại (lấy giá trị ban đầu 75% từ pb_soc).
+  + self.cell_offsets = [0.0, 0.0, 0.0, 0.0]: độ lệch điện áp riêng của từng cell.
+  + self.force_overvolt: cờ ép Cell 1 lên 4.45 V khi bấm kịch bản quá áp sạc.
+  + self.relay_tripped: cờ khóa rơ-le bảo vệ (Latch Protection).
+  + self.last_fault_reason: lưu nguyên nhân gây ngắt rơ-le gần nhất.
+  + self.is_balancing_active: theo dõi trạng thái đang cân bằng để ghi log mở/kết.
+  + self.fan_on, self.heater_on, self.buzzer_on: lưu trạng thái hiện tại của
+    3 thiết bị ngoại vi (dùng để phát hiện đúng thời điểm đổi trạng thái).
+- Gom 4 thanh progress bar (self.cell_bars) và 4 nhãn điện áp (self.cell_labels)
+  vào list để xử lý vòng lặp gọn gàng.
+- Khởi tạo 4 deque (chart_time, chart_voltage, chart_current, chart_temp) cho đồ thị.
+- Gọi lần lượt các hàm thiết lập: _load_stylesheet(), _setup_controls(),
+  _setup_table(), _setup_charts(), _setup_actuators(), _connect_signals().
+- Cập nhật giá trị ban đầu (4 cell = 3.900 V, tổng áp 4S = 15.60 V), ghi log
+  "KHỞI ĐỘNG", sau đó tạo và chạy self.sim_timer (QTimer lặp mỗi 500 ms gọi
+  hàm _simulation_step).
+
+
+[KHỐI 3] Khối thiết lập giao diện, bảng log và biểu đồ (dòng 96 - 265)
+- _load_stylesheet(): đọc styles.qss (UTF-8) và áp lên toàn bộ ứng dụng.
+- _setup_controls(): nạp 3 chế độ vào cb_mode, đồng bộ nhãn giá trị ban đầu của
+  slider dòng điện và nhiệt độ.
+- _setup_table(): cấu hình bảng table_log 3 cột ("Thời gian", "Trạng thái",
+  "Chi tiết"), tự giãn cột "Chi tiết" (Stretch) và ẩn cột số thứ tự bên trái.
+- _setup_charts():
+  + Tạo Đồ thị 1 (self.plot_vi):
+    * Nền tối #0F172A, bật lưới mờ.
+    * Trục Y trái vẽ Tổng điện áp khối 4S (10.0 V - 18.5 V, màu xanh dương #38BDF8).
+    * Tạo ViewBox phụ (self.vb_current) gắn vào trục Y phải để vẽ Dòng điện
+      (0 A - 65 A, màu vàng cam #F59E0B) mà không bị chênh tỉ lệ với điện áp.
+    * Vẽ đường nét đứt tham chiếu ngưỡng quá áp khối (4 x set_max_volt).
+    * Nhúng vào self.layout_chart_vi của Tab 3.
+  + Tạo Đồ thị 2 (self.plot_temp):
+    * Vẽ Nhiệt độ (°C, dải 0 - 100 °C, màu đỏ hồng #F43F5E kèm tô nền mờ).
+    * Vẽ đường nét đứt tham chiếu ngưỡng quá nhiệt (set_max_temp).
+    * Nhúng vào self.layout_chart_temp của Tab 3.
+- _sync_vi_views(): đồng bộ kích thước hình học giữa trục Y trái và ViewBox trục Y
+  phải mỗi khi đổi kích thước cửa sổ hoặc chuyển tab.
+- _append_chart_data(): thêm mẫu (thời gian, tổng áp 4S, dòng thực, nhiệt độ) vào
+  4 deque, dùng vòng lặp while popleft() loại bỏ các điểm cũ hơn (t_now - 60 giây),
+  cập nhật 3 đường vẽ và trượt khung nhìn trục X theo cửa sổ 60 giây gần nhất.
+- _clear_charts(): xóa sạch 4 deque, đặt elapsed_sec = 0.0, làm trống 3 đường vẽ,
+  đưa trục X về [0, 60] giây và ghi log "BIỂU ĐỒ".
+
+
+[KHỐI 4] Khối kết nối sự kiện Signal - Slot (dòng 267 - 303)
+- _connect_signals(): nối mọi thao tác người dùng với hàm xử lý tương ứng:
+  + Kéo slider_current / slider_temp -> cập nhật ngay lbl_current_val / lbl_temp_val.
+  + Đổi chế độ cb_mode -> gọi _on_mode_changed() (tắt cờ force_overvolt nếu rời chế độ Sạc).
+  + 4 nút kịch bản -> _apply_scenario_normal / short / overtemp / overvolt.
+  + Nút btn_imbalance -> _apply_cell_imbalance().
+  + Checkbox chk_balancing -> _on_balancing_toggled().
+  + Nút btn_reset_relay -> _handle_reset_relay().
+  + Nút btn_clear_charts -> _clear_charts().
+  + Checkbox chk_auto_devices -> _on_auto_devices_toggled().
+  + 3 nút công tắc btn_fan, btn_heater, btn_buzzer -> _on_manual_actuator() để
+    điều khiển thủ công khi ở chế độ Manual.
+  + Thay đổi set_max_volt / set_max_temp ở Tab 2 -> di chuyển ngay đường nét đứt
+    ngưỡng tham chiếu trên đồ thị.
+
+
+[KHỐI 5] Khối điều khiển Thiết bị Ngoại vi - Actuators (dòng 314 - 416)
+- _setup_actuators(): áp dụng trạng thái chế độ Tự động ban đầu (khóa 3 nút công
+  tắc vì chk_auto_devices mặc định checked=True) và khởi tạo hiển thị TẮT (xám).
+- _apply_actuator_mode(auto_mode, log_change):
+  + Khi auto_mode = True (Auto): vô hiệu hóa (setEnabled(False)) 3 nút btn_fan,
+    btn_heater, btn_buzzer và đánh giá ngay trạng thái tự động.
+  + Khi auto_mode = False (Manual): mở khóa (setEnabled(True)) 3 nút để người dùng
+    bật/tắt thủ công từng thiết bị.
+  + Ghi log "THIẾT BỊ" khi chuyển chế độ Auto <-> Manual.
+- _on_manual_actuator(device, checked): xử lý bấm nút thủ công khi bỏ tích Auto.
+- _update_actuator_widget(device, is_on): cập nhật chữ "ĐANG BẬT"/"TẮT" và thuộc
+  tính động state="on"/"off" lên nhãn đèn (lbl_fan_status, lbl_heater_status,
+  lbl_buzzer_status) để đổi màu theo styles.qss, đồng thời đồng bộ trạng thái
+  checked của nút công tắc (dùng blockSignals để không kích hoạt lặp sự kiện).
+- _set_actuator_state(device, new_state, reason):
+  + So sánh new_state với trạng thái cũ (self.fan_on / heater_on / buzzer_on).
+  + Nếu KHÔNG đổi trạng thái -> thoát ngay (tránh ghi trùng lặp mỗi nhịp QTimer).
+  + Nếu CÓ đổi trạng thái (Tắt <-> Bật) -> cập nhật biến, đổi màu hiển thị và
+    ghi đúng 1 dòng log "THIẾT BỊ" kèm lý do vào table_log.
+- _evaluate_auto_actuators(sim_temp): chạy ở chế độ Auto trong mỗi nhịp QTimer:
+  1. Quạt tản nhiệt: Bật khi nhiệt độ >= 45 °C, Tắt khi <= 40 °C (giữ nguyên
+     trong dải trễ 40–45 °C chống đóng/ngắt liên tục).
+  2. Bộ sưởi pin: Bật khi nhiệt độ <= 10 °C, Tắt khi >= 15 °C (dải trễ 10–15 °C).
+  3. Còi báo động: Bật khi rơ-le đang NGẮT (TRIPPED) hoặc SoC <= 20%, Tắt khi
+     rơ-le ĐÓNG và SoC > 20%.
+
+
+[KHỐI 6] Khối xử lý kịch bản kiểm thử & giả lập lệch áp (dòng 418 - 466)
+- _apply_cell_imbalance(): chọn ngẫu nhiên 1 cell (Cell 1..4) và độ lệch +0.15 V
+  hoặc -0.15 V, cập nhật hiển thị 4 cell và ghi log "LỆCH ÁP CELL".
+- _apply_scenario_normal(): tắt lỗi quá áp, xóa lệch áp (4 cell bằng nhau), đặt
+  10 A, 30 °C, chế độ Đang xả (nếu SoC <= 10% thì khôi phục 75%) và ghi log.
+  Lưu ý: không tự đóng rơ-le để đảm bảo đúng cơ chế Latch Protection.
+- _apply_scenario_short(): chuyển sang Đang xả, kéo dòng lên 55 A (vượt ngưỡng 40 A).
+- _apply_scenario_overtemp(): kéo nhiệt độ lên 75 °C (vượt ngưỡng 60 °C).
+- _apply_scenario_overvolt(): chuyển sang Đang sạc và bật cờ force_overvolt = True
+  để ép điện áp Cell 1 lên 4.45 V (vượt ngưỡng 4.25 V).
+
+
+[KHỐI 7] Khối tính toán điện áp 4S & cân bằng Cell (dòng 468 - 526)
+- _compute_cell_voltages():
+  + Tính điện áp nền từ SoC: base_v = 3.0 + (soc / 100) * 1.2 (từ 3.00 V đến 4.20 V).
+  + Cộng thêm độ lệch riêng self.cell_offsets[i] cho từng cell.
+  + Nếu force_overvolt đang bật, ép voltages[0] (Cell 1) = 4.45 V.
+  + Trả về danh sách 4 điện áp cell (tổng 4 cell nằm trong dải 12.0 V - 16.8 V).
+- _step_cell_balancing():
+  + Chỉ chạy khi chk_balancing được tick và không đang ép lỗi quá áp.
+  + Tính độ chênh lệch v_diff = max(voltages) - min(voltages).
+  + Nếu v_diff > 0.002 V:
+    * Lần đầu phát hiện lệch -> bật is_balancing_active = True và ghi log
+      "Bắt đầu cân bằng 4 cell".
+    * Mỗi nhịp 500 ms kéo từng cell_offsets[i] tiến gần về mức trung bình
+      avg_offset với bước tối đa 0.015 V.
+    * Khi v_diff sau cập nhật <= 0.002 V -> gộp mức điện áp đồng đều vào self.soc,
+      đặt toàn bộ cell_offsets về 0.0, tắt is_balancing_active và ghi log
+      "Hoàn tất cân bằng 4 cell".
+
+
+[KHỐI 8] Khối kiểm tra 4 điều kiện bảo vệ (dòng 528 - 564)
+- _evaluate_faults(mode, current, temp, cell_voltages):
+  Đọc 4 ngưỡng từ Tab 2 (set_max_current, set_max_temp, set_max_volt, set_min_volt)
+  và kiểm tra:
+  1. Quá dòng: current > max_current.
+  2. Quá nhiệt: temp > max_temp.
+  3. Quá áp từng cell: bất kỳ cell nào có v > max_volt (mặc định 4.25 V).
+  4. Thấp áp từng cell: bất kỳ cell nào có v < min_volt (mặc định 3.00 V), hoặc
+     v <= min_volt khi đang ở chế độ Đang xả.
+  Trả về danh sách mô tả chi tiết các lỗi (nêu rõ số thứ tự Cell vi phạm).
+
+
+[KHỐI 9] Khối cập nhật giao diện trực quan & ghi nhật ký (dòng 566 - 688)
+- _repolish(widget): ép Qt đọc lại QSS (unpolish -> polish) mỗi khi đổi thuộc tính
+  động [state] hoặc [level].
+- _update_cell_widgets(): cập nhật 4 thanh pb_cell_1..4, 4 nhãn lbl_cell_1..4, đổi
+  màu từng cell (fault/balancing/imbalanced/normal) và cập nhật nhãn lbl_balance_status.
+- _apply_relay_visuals(): đổi chữ và màu nền của lbl_relay_status ("RƠ-LE: ĐÓNG
+  (NORMAL)" màu xanh / "RƠ-LE: NGẮT (TRIPPED)" màu đỏ) cùng nguyên nhân lbl_fault_reason.
+- _update_soc_bar(): cập nhật giá trị pb_soc và tự đổi màu theo 3 mức:
+  > 50% (high - xanh lá), 21% - 50% (medium - vàng cam), <= 20% (low - đỏ).
+- _log_event(status, detail): chèn dòng mới vào đầu bảng table_log (vị trí row 0)
+  kèm giờ hệ thống HH:MM:SS, tô màu trạng thái nổi bật (gồm cả "THIẾT BỊ") và
+  giới hạn tối đa 200 dòng.
+
+
+[KHỐI 10] Vòng lặp mô phỏng chính _simulation_step (dòng 690 - 800)
+Chạy tự động mỗi 500 ms theo trình tự:
+  Bước 1: Đọc chế độ, dòng điện giả lập, nhiệt độ hiện tại.
+  Bước 2: Gọi _step_cell_balancing() để cân bằng cell (nếu đang bật Balancing).
+  Bước 3: Tính điện áp 4 cell và tổng áp khối 4S (pack_voltage = sum(cell_voltages)).
+  Bước 4: Gọi _evaluate_faults() kiểm tra vi phạm.
+          - Nếu có lỗi -> bật self.relay_tripped = True (Latch Protection) và ghi log
+            "NGẮT BẢO VỆ".
+  Bước 5: Nếu rơ-le đang ở trạng thái NGẮT (self.relay_tripped == True):
+          - Giữ nguyên SoC, ép công suất thực = 0.00 W, dòng thực = 0.0 A.
+          - Hiển thị trạng thái đỏ "RƠ-LE: NGẮT (TRIPPED)" (nếu thông số đã hết lỗi
+            thì báo vàng nhắc người dùng nhấn nút Reset).
+          - Cập nhật 4 cell, gọi _evaluate_auto_actuators() (bật Còi báo động, bật
+            Quạt/Sưởi nếu đang ở Auto), vẽ điểm mới lên biểu đồ (current = 0 A) và thoát nhịp.
+  Bước 6: Nếu rơ-le đang ĐÓNG:
+          - Cập nhật SoC theo chế độ (Đang xả: giảm SoC, Đang sạc: tăng SoC, Nghỉ: giữ nguyên).
+          - Tính lại điện áp 4 cell và kiểm tra lại ngưỡng ngay lập tức (tránh xả tụt
+            dưới ngưỡng thấp áp). Nếu vừa vi phạm -> ngắt rơ-le ngay và cập nhật Actuators.
+          - Tính công suất thực: P = pack_voltage * real_current (0 W nếu Nghỉ).
+          - Cập nhật toàn bộ nhãn, thanh SoC, 4 cell, 3 thiết bị ngoại vi (Auto),
+            thanh trạng thái và đẩy dữ liệu mới lên 2 đồ thị thời gian thực.
+
+
+[KHỐI 11] Khối Reset Rơ-le & Điểm khởi chạy chương trình (dòng 802 - 840)
+- _handle_reset_relay():
+  + Nếu rơ-le đang đóng -> ghi log thông báo và bỏ qua.
+  + Tính lại điện áp 4 cell và kiểm tra _evaluate_faults() với toàn bộ thông số hiện tại.
+  + Nếu vẫn còn bất kỳ lỗi nào -> TỪ CHỐI reset, giữ rơ-le ngắt và ghi log
+    "RESET THẤT BẠI" kèm chi tiết lỗi.
+  + Nếu toàn bộ 4 cell và dòng/nhiệt đều an toàn -> đặt relay_tripped = False,
+    ghi log "RESET THÀNH CÔNG" và gọi ngay _simulation_step() để khôi phục hiển thị
+    (và tự động tắt Còi nếu SoC > 20% ở chế độ Auto).
+- main(): tạo QApplication, khởi tạo BMSSimulatorWindow, hiển thị cửa sổ và chạy
+  vòng lặp sự kiện app.exec().
+
+
+III. TÓM TẮT LUỒNG HOẠT ĐỘNG THỰC TẾ
+--------------------------------------------------------------------------------
+  [Khởi động main.py]
+          │
+          ▼
+  Nạp bms_ui.ui (kèm tiêu đề "Đỗ Quang Đạt - 24119127") + styles.qss + 2 đồ thị
+          │
+          ▼
+  Bật QTimer (mỗi 500 ms lặp lại _simulation_step)
+          │
+          ├──► Cân bằng 4 cell (nếu tick Balancing) ──► Ghi log Bắt đầu / Hoàn tất
+          ├──► Tính điện áp từng cell (4S: 12.0V - 16.8V)
+          ├──► Kiểm tra 4 ngưỡng bảo vệ (Dòng, Nhiệt, Áp từng Cell Max/Min)
+          │       ├── Có lỗi ──► Khóa Rơ-le NGẮT (0 W) + Ghi log NGẮT BẢO VỆ
+          │       │                  └── Nhấn Reset ──► Hết lỗi? ──► Đóng lại Rơ-le
+          │       │                                      └── Còn lỗi ──► RESET THẤT BẠI
+          │       └── An toàn ──► Cập nhật SoC, Công suất thực, màu pb_soc
+          ├──► Điều khiển Thiết bị Ngoại vi (Quạt / Sưởi / Còi):
+          │       ├── Auto: tự bật/tắt theo nhiệt độ (vùng trễ), Rơ-le, SoC <= 20%
+          │       └── Manual: người dùng bấm công tắc thủ công
+          │       └── Chỉ ghi log THIẾT BỊ khi thực sự đổi trạng thái Tắt <-> Bật
+          └──► Cập nhật 4 thanh Cell + Đẩy dữ liệu trượt 60 giây lên 2 đồ thị
+================================================================================
